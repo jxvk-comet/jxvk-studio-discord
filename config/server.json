@@ -50,6 +50,11 @@
       "hoist": true
     },
     {
+      "key": "member",
+      "name": "Member",
+      "color": "#8E8E93"
+    },
+    {
       "key": "updates",
       "name": "Update Ping"
     },
@@ -77,12 +82,24 @@
           "name": "📜ˈrules",
           "readOnly": true,
           "topic": "Server rules. By chatting here you agree to them."
+        },
+        {
+          "key": "verify",
+          "name": "✅ˈverify",
+          "readOnly": true,
+          "topic": "Press Verify to unlock the server."
         }
       ]
     },
     {
       "name": "📣 | Notifications",
       "channels": [
+        {
+          "key": "roles",
+          "name": "🎭ˈroles",
+          "readOnly": true,
+          "topic": "Choose which notifications you want."
+        },
         {
           "key": "announces",
           "name": "📣ˈannounces",
@@ -107,6 +124,9 @@
           "readOnly": true,
           "topic": "Where to find Comet Music online."
         }
+      ],
+      "visibleTo": [
+        "member"
       ]
     },
     {
@@ -153,6 +173,9 @@
           "name": "🎶 listening party",
           "type": "voice"
         }
+      ],
+      "visibleTo": [
+        "member"
       ]
     },
     {
@@ -166,8 +189,8 @@
         {
           "key": "tickets",
           "name": "🎫ˈtickets",
-          "tickets": true,
-          "topic": "Private help with the staff. Open a private thread here."
+          "topic": "Private help from the staff — press Open ticket.",
+          "readOnly": true
         },
         {
           "key": "bugs",
@@ -197,7 +220,17 @@
             "❌ Declined*"
           ]
         }
+      ],
+      "visibleTo": [
+        "member"
       ]
+    },
+    {
+      "name": "🎫 | Tickets",
+      "visibleTo": [
+        "staff"
+      ],
+      "channels": []
     },
     {
       "name": "🔒 | Staff",
@@ -214,6 +247,11 @@
           "key": "modlogs",
           "name": "📋ˈmod-logs",
           "topic": "Discord safety notices and moderation log."
+        },
+        {
+          "key": "ticketlogs",
+          "name": "🎫ˈticket-logs",
+          "topic": "Opened and closed tickets, with transcripts."
         }
       ]
     }
@@ -237,7 +275,7 @@
     {
       "channel": "welcome",
       "title": "Welcome to Comet Music",
-      "description": "The official community of **Comet Music** — a free music app for Android with synced lyrics, Lossless with no sign-in, endless radio and a liquid glass design. No ads, no tracking.\n\n**1.** Read the {#rules}\n**2.** Download the app in {#download}\n**3.** Pick your notifications in <id:customize>\n**4.** Say hi in {#general}\n\nFound a bug? Post it in {#bugs}. Have an idea? {#suggestions}.",
+      "description": "The official community of **Comet Music** — a free music app for Android with synced lyrics, Lossless with no sign-in, endless radio and a liquid glass design. No ads, no tracking.\n\n**1.** Read the {#rules}\n**2.** Press **Verify** in {#verify} to unlock the server\n**3.** Download the app in {#download}\n**4.** Pick your notifications in {#roles}\n\nFound a bug? {#bugs} · Have an idea? {#suggestions} · Need private help? {#tickets}",
       "sender": "Welcome"
     },
     {
@@ -273,91 +311,81 @@
       "sender": "Socials"
     },
     {
+      "channel": "verify",
+      "sender": "Verify",
+      "title": "Verify to join",
+      "description": "Press the button below to unlock all channels.\n\nTo keep the server safe from alt and spam accounts, Discord accounts younger than **7 days** can't verify yet.",
+      "buttons": [
+        {
+          "id": "verify",
+          "label": "Verify",
+          "emoji": "✅",
+          "style": "success"
+        }
+      ]
+    },
+    {
+      "channel": "roles",
+      "sender": "Roles",
+      "title": "Notification roles",
+      "description": "Choose what you want to be pinged for. Press a button again to remove the role.\n\n📥 **Update Ping** — new versions of Comet Music\n📊 **Poll Ping** — help decide what comes next\n🎉 **Event Ping** — listening parties and giveaways",
+      "buttons": [
+        {
+          "id": "role:Update Ping",
+          "label": "Updates",
+          "emoji": "📥",
+          "style": "secondary"
+        },
+        {
+          "id": "role:Poll Ping",
+          "label": "Polls",
+          "emoji": "📊",
+          "style": "secondary"
+        },
+        {
+          "id": "role:Event Ping",
+          "label": "Events",
+          "emoji": "🎉",
+          "style": "secondary"
+        }
+      ]
+    },
+    {
       "channel": "tickets",
-      "sender": "Support",
-      "title": "Open a private ticket",
-      "description": "Need help in private (account, payments, reports about other members)? Open a ticket — only you and the staff can see it.\n\n**How to open one**\n**1.** Tap the **threads icon** at the top of this channel (or the **+** next to the message box) → **Create thread**\n**2.** Choose **Private thread** and name it `ticket-yourname`\n**3.** Explain your problem and mention {@mod}\n\nFor normal questions use {#help}, for bugs {#bugs}."
+      "sender": "Tickets",
+      "title": "Need private help?",
+      "description": "Open a ticket to talk privately with the staff — account issues, reports about other members, anything you can't post publicly.\n\nFor normal questions use {#help}, for bugs {#bugs}.",
+      "buttons": [
+        {
+          "id": "ticket:open",
+          "label": "Open ticket",
+          "emoji": "🎫",
+          "style": "primary"
+        }
+      ]
     }
   ],
   "welcomeScreen": {
     "description": "Free music for Android with lyrics, Lossless and a liquid glass design — no ads, no tracking.",
     "channels": [
       {
-        "channel": "download",
-        "description": "Download the app",
-        "emoji": "📁"
-      },
-      {
         "channel": "rules",
         "description": "Read the rules",
         "emoji": "📜"
       },
       {
-        "channel": "general",
-        "description": "Chat with everyone",
-        "emoji": "💭"
+        "channel": "verify",
+        "description": "Verify to unlock the server",
+        "emoji": "✅"
       },
       {
-        "channel": "tickets",
-        "description": "Private help from the staff",
-        "emoji": "🎫"
-      },
-      {
-        "channel": "suggestions",
-        "description": "Suggest a feature",
-        "emoji": "💡"
+        "channel": "download",
+        "description": "Download the app",
+        "emoji": "📁"
       }
     ]
   },
-  "onboarding": {
-    "defaultChannels": [
-      "welcome",
-      "rules",
-      "announces",
-      "updates",
-      "polls",
-      "download",
-      "general",
-      "nowplaying",
-      "setups",
-      "cmds",
-      "help",
-      "bugs",
-      "suggestions"
-    ],
-    "prompts": [
-      {
-        "title": "What do you want to be pinged for?",
-        "single": false,
-        "options": [
-          {
-            "title": "New updates",
-            "description": "Get pinged when a new version is out",
-            "emoji": "📥",
-            "roles": [
-              "updates"
-            ]
-          },
-          {
-            "title": "Polls",
-            "description": "Help decide what comes next",
-            "emoji": "📊",
-            "roles": [
-              "polls"
-            ]
-          },
-          {
-            "title": "Events",
-            "description": "Listening parties and giveaways",
-            "emoji": "🎉",
-            "roles": [
-              "events"
-            ]
-          }
-        ]
-      }
-    ]
-  },
+  "onboarding": false,
   "screening": "Welcome to Comet Music! Please read and accept the rules.",
   "remove": {
     "note": "Old channels and roles from the first setup (Jxvk Studio). Deleted if they still exist.",
@@ -405,8 +433,7 @@
     "rules": "Rules",
     "welcome": "Welcome",
     "download": "Download",
-    "socials": "Socials",
-    "tickets": "Support"
+    "socials": "Socials"
   },
   "automod": {
     "alertChannel": "modlogs",
@@ -458,5 +485,8 @@
         "timeoutSeconds": 3600
       }
     ]
+  },
+  "bot": {
+    "username": "Comet Music"
   }
 }

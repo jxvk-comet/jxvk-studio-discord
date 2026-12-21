@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       guild_id:
-        description: Server ID (right-click/long-press the server icon → Copy Server ID)
+        description: Server ID (long-press the server icon → Copy Server ID)
         required: true
         type: string
       remove_default_channels:
@@ -20,12 +20,35 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node test/mock.mjs
+
+      - name: Tests
+        run: node test/mock.mjs && node test/worker.mjs
+
+      - name: Deploy the bot to Cloudflare Workers
+        if: env.HAS_CLOUDFLARE == 'true' && !inputs.dry_run
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && unset CLOUDFLARE_ACCOUNT_ID
+          npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
+          URL=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$URL" ]; then echo "::error::Could not read the Worker URL from the deploy output."; exit 1; fi
+          printf '%s' "$DISCORD_BOT_TOKEN" | npx --yes wrangler@4 secret put DISCORD_TOKEN
+          node ../src/public-key.mjs | npx --yes wrangler@4 secret put DISCORD_PUBLIC_KEY
+          sleep 15
+          echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+          echo "Bot online at $URL"
+
       - name: Build the server
         run: node src/setup.mjs
         env:

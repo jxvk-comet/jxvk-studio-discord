@@ -1,0 +1,14 @@
+name = "comet-music-bot"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+MIN_ACCOUNT_AGE_DAYS = "7"
+MEMBER_ROLE = "Member"
+STAFF_ROLES = "Owner,Moderator,Helper"
+SELF_ROLES = "Update Ping,Poll Ping,Event Ping"
+TICKET_CATEGORY = "🎫 | Tickets"
+TICKET_LOGS = "🎫ˈticket-logs"
+MOD_LOGS = "📋ˈmod-logs"
+BRAND_COLOR = "0A84FF"

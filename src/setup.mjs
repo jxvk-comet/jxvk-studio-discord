@@ -263,9 +263,12 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
     return (hooks[key] = wh);
   }
 
+  const used = new Map(); // webhook id → { wh, channel, titles }
   async function post(channelObj, sender, payload) {
     const title = payload.embeds[0].title;
     const wh = await webhook(channelObj, sender);
+    if (!used.has(wh.id)) used.set(wh.id, { wh, channel: channelObj, titles: new Set() });
+    used.get(wh.id).titles.add(title);
     const msgs = String(channelObj.id).startsWith('dry-') ? [] : await call('GET', `/channels/${channelObj.id}/messages?limit=50`);
     // Remove older copies posted directly by the setup bot.
     for (const old of msgs.filter((m) => m.author?.id === me.id && !m.webhook_id && m.embeds?.[0]?.title === title)) {
@@ -281,10 +284,10 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
     ours.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
     for (const dup of ours.slice(1)) await call('DELETE', `/channels/${channelObj.id}/messages/${dup.id}`).catch(() => {});
     const mine = ours[0];
-    if (mine) await call('PATCH', `/webhooks/${wh.id}/${wh.token}/messages/${mine.id}`, payload);
+    if (mine) await call('PATCH', `/webhooks/${wh.id}/${wh.token}/messages/${mine.id}?with_components=true`, payload);
     else {
       log(`+ message “${title}” in ${channelObj.name} as ${sender}`);
-      await call('POST', `/webhooks/${wh.id}/${wh.token}?wait=true`, payload);
+      await call('POST', `/webhooks/${wh.id}/${wh.token}?wait=true&with_components=true`, payload);
     }
   }
 
@@ -310,7 +313,28 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
           ...(m.fields && { fields: m.fields.map((f) => ({ name: f.name, value: fill(f.value), inline: !!f.inline })) }),
         },
       ],
+      components: m.buttons
+        ? [{ type: 1, components: m.buttons.map((b) => ({ type: 2, style: { primary: 1, secondary: 2, success: 3, danger: 4 }[b.style ?? 'primary'], label: b.label, custom_id: b.id, ...(b.emoji && { emoji: { name: b.emoji } }) })) }]
+        : [],
     });
+  }
+
+  // Remove posts (and webhooks) the config no longer has, e.g. an old panel.
+  for (const c of new Set([...used.values()].map((u) => u.channel))) {
+    if (String(c.id).startsWith('dry-')) continue;
+    const hooksHere = (await call('GET', `/channels/${c.id}/webhooks`)).filter((w) => w.token && (w.application_id === me.id || w.user?.id === me.id));
+    const msgs = await call('GET', `/channels/${c.id}/messages?limit=50`);
+    for (const w of hooksHere) {
+      const u = used.get(w.id);
+      for (const m of msgs.filter((x) => x.webhook_id === w.id)) {
+        const full = u ? await call('GET', `/webhooks/${w.id}/${w.token}/messages/${m.id}`).catch(() => null) : null;
+        if (!u || !u.titles.has(full?.embeds?.[0]?.title)) {
+          log(`- removing old post in ${c.name}`);
+          await call('DELETE', `/channels/${c.id}/messages/${m.id}`).catch(() => {});
+        }
+      }
+      if (!u) await call('DELETE', `/webhooks/${w.id}`).catch(() => {});
+    }
   }
 
   /* ------------------------------- AutoMod ------------------------------- */
@@ -380,7 +404,9 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
 
   /* ------------------------------ Onboarding ----------------------------- */
   let onboarding = true;
-  if (cfg.onboarding) {
+  if (cfg.onboarding === false) {
+    await call('PUT', `/guilds/${guildId}/onboarding`, { enabled: false }).catch((e) => log(`  ! onboarding off: ${e.message}`));
+  } else if (cfg.onboarding) {
     const current = await call('GET', `/guilds/${guildId}/onboarding`).catch(() => ({ prompts: [] }));
     const prompts = cfg.onboarding.prompts.map((p) => {
       const old = current.prompts?.find((x) => x.title === p.title);
@@ -445,6 +471,27 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
       log(`- removing default ${c.name}`);
       await call('DELETE', `/channels/${c.id}`).catch((e) => log(`  ! ${e.message}`));
     }
+  }
+
+  /* ------------------------- Bot (interactions) -------------------------- */
+  const workerUrl = process.env.WORKER_URL?.trim();
+  if (workerUrl) {
+    const app = await call('GET', '/applications/@me');
+    const MESSAGE_CONTENT_LIMITED = 1 << 19;
+    await call('PATCH', '/applications/@me', {
+      interactions_endpoint_url: workerUrl,
+      flags: (app.flags ?? 0) | MESSAGE_CONTENT_LIMITED,
+      description: `${cfg.name} — verification, tickets and roles.`,
+    }).then(
+      () => log(`✓ buttons connected to ${workerUrl}`),
+      (e) => log(`  ! could not connect the buttons to the bot: ${e.message}`),
+    );
+  }
+  if (cfg.bot?.username && me.username !== cfg.bot.username) {
+    await call('PATCH', '/users/@me', { username: cfg.bot.username, ...(icon && { avatar: icon }) }).then(
+      () => log(`✓ bot renamed to ${cfg.bot.username}`),
+      (e) => log(`  ! could not rename the bot: ${e.message}`),
+    );
   }
 
   log('\nDone.');
