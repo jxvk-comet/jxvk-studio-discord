@@ -50,12 +50,6 @@
       "hoist": true
     },
     {
-      "key": "beta",
-      "name": "Beta Tester",
-      "color": "#FFD60A",
-      "hoist": true
-    },
-    {
       "key": "updates",
       "name": "Update Ping"
     },
@@ -206,30 +200,6 @@
       ]
     },
     {
-      "name": "🪐 | Beta Tester",
-      "visibleTo": [
-        "beta"
-      ],
-      "channels": [
-        {
-          "key": "betaannounces",
-          "name": "🪐ˈbeta-announces",
-          "readOnly": true,
-          "topic": "Test builds before everyone else. Please don't share them."
-        },
-        {
-          "key": "betachat",
-          "name": "🪐ˈbeta-chat",
-          "topic": "Talk about the test builds."
-        },
-        {
-          "key": "betabugs",
-          "name": "🪐ˈreport-bugs",
-          "topic": "Bugs in beta builds: version, phone, steps, screenshot."
-        }
-      ]
-    },
-    {
       "name": "🔒 | Staff",
       "visibleTo": [
         "staff"
@@ -259,7 +229,6 @@
     "**Keep it SFW.** No NSFW, gore or shocking content anywhere.",
     "**Use the right channel.** Bugs go in {#bugs}, ideas in {#suggestions}, questions in {#help}.",
     "**No piracy.** Don't share pirated music, cracked apps or modified builds of Comet Music.",
-    "**Don't leak beta builds.** Test builds are for Beta Testers only.",
     "**Stay safe.** Never ask for or share passwords, tokens or account details.",
     "**English only** in public channels, so everyone can follow.",
     "**Follow Discord's Terms of Service and Community Guidelines.**"
@@ -410,21 +379,26 @@
       "💬・lazystudy-chat",
       "🐞・lazystudy-feedback",
       "🛡️・staff",
-      "📋・mod-log"
+      "📋・mod-log",
+      "🪐ˈbeta-announces",
+      "🪐ˈbeta-chat",
+      "🪐ˈreport-bugs"
     ],
     "categories": [
       "📌 START HERE",
       "💬 COMMUNITY",
       "📸 CLEARSHOT",
       "📚 LAZYSTUDY",
-      "🛡️ STAFF"
+      "🛡️ STAFF",
+      "🪐 | Beta Tester"
     ],
     "roles": [
       "Founder",
       "Contributor",
       "Studio News",
       "ClearShot",
-      "LazyStudy"
+      "LazyStudy",
+      "Beta Tester"
     ]
   },
   "senders": {

@@ -12,11 +12,10 @@ Everything lives in [`config/server.json`](config/server.json). Change it and ru
 | 📣 Notifications | announces (news) · updates (news) · polls · socials |
 | ⬇️ Download | download |
 | 👥 Community | general · now-playing · setups · cmds · 🔊 vc · 🎶 listening party |
-| ⚖️ Support & Feedback | help · bug-reports (forum) · suggestions (forum) |
-| 🪐 Beta Tester | beta-announces · beta-chat · report-bugs — Beta Testers only |
+| ⚖️ Support & Feedback | help · tickets (private threads) · bug-reports (forum) · suggestions (forum) |
 | 🔒 Staff | staff-chat · mod-logs — staff only |
 
-Roles: Owner (given to the server owner), Moderator, Helper, Designer, Beta Tester, and the ping roles Update Ping, Poll Ping and Event Ping that members choose during onboarding or later in *Channels & Roles*.
+Roles: Owner (given to the server owner), Moderator, Helper, Designer, and the ping roles Update Ping, Poll Ping and Event Ping that members choose during onboarding or later in *Channels & Roles*.
 
 Settings: Community on, medium verification, media filter for everyone, @mentions-only notifications, rules screening, welcome screen and onboarding.
 

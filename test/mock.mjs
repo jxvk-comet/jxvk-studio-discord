@@ -133,9 +133,10 @@ assert.equal(state.memberRoles['42'], state.roles.find((r) => r.name === 'Owner'
 assert.equal(state.guild.name, 'Comet Music');
 assert.ok(state.guild.icon?.startsWith('data:image/png;base64,'));
 const names = state.channels.map((c) => `${c.type}:${c.name}`);
-for (const n of ['5:📣ˈannounces', '5:📥ˈupdates', '15:🐞ˈbug-reports', '15:💡ˈsuggestions', '0:💭ˈgeneral', '2:🔊 vc', '0:🪐ˈbeta-chat']) assert.ok(names.includes(n), `missing ${n}`);
-const beta = state.channels.find((c) => c.name === '🪐 | Beta Tester');
-assert.ok(beta.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) & (1n << 10n))), 'beta hidden');
+for (const n of ['5:📣ˈannounces', '5:📥ˈupdates', '15:🐞ˈbug-reports', '15:💡ˈsuggestions', '0:💭ˈgeneral', '2:🔊 vc']) assert.ok(names.includes(n), `missing ${n}`);
+const staffCat = state.channels.find((c) => c.name === '🔒 | Staff');
+assert.ok(staffCat.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) & (1n << 10n))), 'staff hidden');
+assert.ok(!state.channels.some((c) => c.name.includes('beta')), 'no beta');
 const ro = state.channels.find((c) => c.name === '📜ˈrules');
 assert.ok(ro.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) & (1n << 11n))), 'rules read-only');
 assert.ok(state.messages[ro.id]?.[0]?.embeds[0].description.includes('<#'), 'channel mentions filled');
