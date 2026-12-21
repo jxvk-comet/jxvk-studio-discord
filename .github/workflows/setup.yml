@@ -1,0 +1,35 @@
+name: Set up Discord server
+
+on:
+  workflow_dispatch:
+    inputs:
+      guild_id:
+        description: Server ID (right-click/long-press the server icon → Copy Server ID)
+        required: true
+        type: string
+      remove_default_channels:
+        description: Delete the empty #general / General channels Discord creates for new servers
+        type: boolean
+        default: true
+      dry_run:
+        description: Dry run (only show what would change)
+        type: boolean
+        default: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/mock.mjs
+      - name: Build the server
+        run: node src/setup.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ inputs.guild_id }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          REMOVE_DEFAULTS: ${{ inputs.remove_default_channels && '1' || '0' }}

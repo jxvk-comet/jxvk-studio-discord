@@ -1,0 +1,94 @@
+// In-memory fake of the Discord endpoints used by setup.mjs. Runs setup twice
+// and checks that the second run creates nothing (idempotent) and that
+// Discord's main constraints are respected.
+import assert from 'node:assert/strict';
+import { setup } from '../src/setup.mjs';
+
+const G = '100000000000000000';
+let id = 200;
+const nid = () => String(id++);
+const state = {
+  guild: { id: G, name: 'My server', owner_id: '42', features: [] },
+  roles: [{ id: G, name: '@everyone', permissions: '0' }, { id: '99', name: 'Setup bot', managed: true }],
+  channels: [{ id: '8', name: 'Text Channels', type: 4 }, { id: '7', name: 'general', type: 0, parent_id: '8' }, { id: '9', name: 'Voice Channels', type: 4 }, { id: '10', name: 'General', type: 2, parent_id: '9' }],
+  messages: {},
+  onboarding: { prompts: [] },
+  memberRoles: {},
+  writes: 0,
+};
+
+const SEND = 1n << 11n;
+function canEveryoneSend(c) {
+  const all = [c, state.channels.find((p) => p.id === c.parent_id)].filter(Boolean);
+  return !all.some((x) => (x.permission_overwrites ?? []).some((o) => o.id === G && (BigInt(o.deny) & SEND)));
+}
+
+async function api(_t, method, path, body) {
+  if (method !== 'GET') state.writes++;
+  const community = state.guild.features.includes('COMMUNITY');
+  let m;
+  if (path === '/users/@me') return { id: 'bot', username: 'Setup' };
+  if (path === `/guilds/${G}` && method === 'GET') return structuredClone(state.guild);
+  if (path === `/guilds/${G}` && method === 'PATCH') {
+    if (body.features?.includes('COMMUNITY') && !community) {
+      assert.ok(body.rules_channel_id && body.public_updates_channel_id, 'community needs rules + updates channels');
+      assert.ok(state.guild.verification_level >= 1 && state.guild.explicit_content_filter === 2, 'community needs verification + content filter');
+    }
+    Object.assign(state.guild, body);
+    return state.guild;
+  }
+  if (path === `/guilds/${G}/roles` && method === 'GET') return structuredClone(state.roles);
+  if (path === `/guilds/${G}/roles` && method === 'POST') { const r = { id: nid(), ...body }; state.roles.push(r); return r; }
+  if ((m = path.match(/^\/guilds\/\d+\/roles\/(\d+)$/))) { const r = state.roles.find((x) => x.id === m[1]); Object.assign(r, body); return r; }
+  if ((m = path.match(/^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/))) { state.memberRoles[m[1]] = m[2]; return {}; }
+  if (path === `/guilds/${G}/channels` && method === 'GET') return structuredClone(state.channels);
+  if (path === `/guilds/${G}/channels` && method === 'POST') {
+    if ([5, 15].includes(body.type) && !community) throw new Error(`type ${body.type} requires COMMUNITY`);
+    if (body.parent_id) assert.ok(state.channels.some((c) => c.id === body.parent_id && c.type === 4), 'parent must be a category');
+    const c = { id: nid(), ...body };
+    state.channels.push(c);
+    return c;
+  }
+  if (path === `/guilds/${G}/channels` && method === 'PATCH') { for (const p of body) state.channels.find((c) => c.id === p.id).position = p.position; return {}; }
+  if ((m = path.match(/^\/channels\/(\d+)$/)) && method === 'DELETE') { state.channels = state.channels.filter((c) => c.id !== m[1]); return {}; }
+  if ((m = path.match(/^\/channels\/(\d+)$/)) && method === 'PATCH') {
+    const c = state.channels.find((x) => x.id === m[1]);
+    if (body.type === 5 && !community) throw new Error('announcement requires COMMUNITY');
+    Object.assign(c, body);
+    return structuredClone(c);
+  }
+  if ((m = path.match(/^\/channels\/(\d+)\/messages/))) {
+    const list = (state.messages[m[1]] ??= []);
+    if (method === 'GET') return structuredClone(list);
+    if (method === 'POST') { const msg = { id: nid(), author: { id: 'bot' }, ...body }; list.push(msg); return msg; }
+    const mm = path.match(/messages\/(\d+)$/); Object.assign(list.find((x) => x.id === mm[1]), body); return {};
+  }
+  if (path === `/guilds/${G}/welcome-screen`) { assert.ok(community, 'welcome screen needs community'); assert.ok(body.welcome_channels.length <= 5); return body; }
+  if (path === `/guilds/${G}/member-verification`) throw new Error('404 Unknown');
+  if (path === `/guilds/${G}/onboarding` && method === 'GET') return structuredClone(state.onboarding);
+  if (path === `/guilds/${G}/onboarding` && method === 'PUT') {
+    assert.ok(community);
+    const defs = body.default_channel_ids.map((i) => state.channels.find((c) => c.id === i));
+    assert.ok(defs.length >= 7, 'onboarding needs 7 default channels');
+    assert.ok(defs.filter(canEveryoneSend).length >= 5, `onboarding needs 5 channels @everyone can send in (got ${defs.filter(canEveryoneSend).length})`);
+    for (const p of body.prompts) for (const o of p.options) assert.ok(/^\d+$/.test(o.id) && o.title);
+    state.onboarding = body;
+    return body;
+  }
+  throw new Error(`unmocked ${method} ${path}`);
+}
+
+const quiet = () => {};
+const r1 = await setup({ token: 't', guildId: G, api, log: quiet, removeDefaults: true });
+const counts = () => ({ roles: state.roles.length, channels: state.channels.length, msgs: Object.values(state.messages).flat().length, prompts: state.onboarding.prompts.map((p) => p.id + ':' + p.options.map((o) => o.id).join(',')).join('|') });
+const after1 = counts();
+await setup({ token: 't', guildId: G, api, log: quiet, removeDefaults: true });
+const after2 = counts();
+assert.deepEqual(after2, after1, 'second run must not create anything new');
+assert.ok(state.guild.features.includes('COMMUNITY'));
+assert.equal(state.memberRoles['42'], state.roles.find((r) => r.name === 'Founder').id);
+const names = state.channels.map((c) => `${c.type}:${c.name}`);
+for (const n of ['5:📣・announcements', '5:📣・clearshot-updates', '15:🐞・clearshot-feedback', '15:🐞・lazystudy-feedback', '0:💬・clearshot-chat', '2:🔊 Lounge']) assert.ok(names.includes(n), `missing ${n}`);
+assert.ok(!state.channels.some((c) => ['general', 'Text Channels', 'Voice Channels', 'General'].includes(c.name)), 'defaults removed');
+console.log(`OK — ${after1.roles - 2} roles, ${after1.channels} channels, ${after1.msgs} posts; idempotent on re-run. Screening via API: ${r1.screening}. Onboarding: ${r1.onboarding}.`);
+console.log(state.channels.filter((c) => c.type === 4).sort((a, b) => a.position - b.position).map((cat) => `${cat.name}\n` + state.channels.filter((c) => c.parent_id === cat.id).sort((a, b) => a.position - b.position).map((c) => `   ${c.type === 15 ? '[forum] ' : c.type === 5 ? '[news]  ' : c.type === 2 ? '[voice] ' : ''}${c.name}`).join('\n')).join('\n'));
