@@ -271,7 +271,16 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
     for (const old of msgs.filter((m) => m.author?.id === me.id && !m.webhook_id && m.embeds?.[0]?.title === title)) {
       await call('DELETE', `/channels/${channelObj.id}/messages/${old.id}`).catch(() => {});
     }
-    const mine = msgs.find((m) => m.webhook_id === wh.id && m.embeds?.[0]?.title === title);
+    // Without the Message Content intent the bot can't read webhook embeds from the
+    // channel list, so each webhook message is read back through the webhook itself.
+    const ours = [];
+    for (const m of msgs.filter((x) => x.webhook_id === wh.id)) {
+      const full = await call('GET', `/webhooks/${wh.id}/${wh.token}/messages/${m.id}`).catch(() => null);
+      if (full?.embeds?.[0]?.title === title) ours.push(full);
+    }
+    ours.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
+    for (const dup of ours.slice(1)) await call('DELETE', `/channels/${channelObj.id}/messages/${dup.id}`).catch(() => {});
+    const mine = ours[0];
     if (mine) await call('PATCH', `/webhooks/${wh.id}/${wh.token}/messages/${mine.id}`, payload);
     else {
       log(`+ message “${title}” in ${channelObj.name} as ${sender}`);

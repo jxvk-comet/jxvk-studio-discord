@@ -61,7 +61,7 @@ async function api(_t, method, path, body) {
   }
   if ((m = path.match(/^\/channels\/(\d+)\/messages/))) {
     const list = (state.messages[m[1]] ??= []);
-    if (method === 'GET') return structuredClone(list);
+    if (method === 'GET') return structuredClone(list).map((x) => (x.webhook_id ? { ...x, embeds: [] } : x));
     if (method === 'POST') { const msg = { id: nid(), author: { id: 'bot' }, ...body }; list.push(msg); return msg; }
     const mm = path.match(/messages\/(\d+)$/); Object.assign(list.find((x) => x.id === mm[1]), body); return {};
   }
@@ -82,6 +82,7 @@ async function api(_t, method, path, body) {
   }
   if ((m = path.match(/^\/webhooks\/(\d+)\/tok\/messages\/(\d+)$/))) {
     const w = state.webhooks.find((x) => x.id === m[1]);
+    if (method === 'GET') return structuredClone(state.messages[w.channel_id].find((x) => x.id === m[2]));
     Object.assign(state.messages[w.channel_id].find((x) => x.id === m[2]), body);
     return {};
   }
