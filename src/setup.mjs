@@ -327,11 +327,14 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
       const body = { name: r.name, event_type: 1, actions, enabled: true, exempt_roles, exempt_channels: [], ...trigger };
       const old = existing.find((x) => x.name === r.name) ?? (trigger.trigger_type !== 1 ? existing.find((x) => x.trigger_type === trigger.trigger_type) : undefined);
       try {
-        if (old) {
-          const patch = { ...body };
-          delete patch.trigger_type;
-          await call('PATCH', `/guilds/${guildId}/auto-moderation/rules/${old.id}`, patch);
-        } else {
+        // Discord shows some default rules (e.g. mention spam) that can't be edited by bots: create ours instead.
+        const patched = old
+          ? await call('PATCH', `/guilds/${guildId}/auto-moderation/rules/${old.id}`, (({ trigger_type: _t, ...rest }) => rest)(body)).then(
+              () => true,
+              (e) => (/404/.test(e.message) ? false : Promise.reject(e)),
+            )
+          : false;
+        if (!patched) {
           log(`+ AutoMod: ${r.name}`);
           await call('POST', `/guilds/${guildId}/auto-moderation/rules`, body);
         }
