@@ -332,6 +332,29 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
     });
   }
 
+  /* ------------------- Remove leftovers listed in config ------------------ */
+  if (cfg.remove) {
+    const keep = new Set(Object.values(ch).map((c) => c.id).concat(order.filter((c) => c.id).map((c) => c.id)));
+    const kill = [
+      ...channels.filter((c) => c.type !== T.CATEGORY && cfg.remove.channels?.includes(c.name)),
+      ...channels.filter((c) => c.type === T.CATEGORY && cfg.remove.categories?.includes(c.name)),
+    ].filter((c) => !keep.has(c.id));
+    for (const c of kill) {
+      if (c.type === T.CATEGORY && channels.some((x) => x.parent_id === c.id && !kill.includes(x))) {
+        log(`  ! kept category ${c.name}: it still has other channels`);
+        continue;
+      }
+      log(`- removing ${c.name}`);
+      await call('DELETE', `/channels/${c.id}`).catch((e) => log(`  ! ${e.message}`));
+    }
+    channels = channels.filter((c) => !kill.includes(c));
+    const wanted = new Set(cfg.roles.map((r) => r.name));
+    for (const r of roles.filter((x) => cfg.remove.roles?.includes(x.name) && !wanted.has(x.name) && !x.managed)) {
+      log(`- removing role ${r.name}`);
+      await call('DELETE', `/guilds/${guildId}/roles/${r.id}`).catch((e) => log(`  ! ${e.message}`));
+    }
+  }
+
   /* ---------------------- Remove Discord's defaults ---------------------- */
   if (removeDefaults) {
     const defaults = channels.filter(

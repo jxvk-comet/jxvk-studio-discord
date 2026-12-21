@@ -12,6 +12,7 @@ const state = {
   roles: [{ id: G, name: '@everyone', permissions: '0' }, { id: '99', name: 'Setup bot', managed: true }],
   channels: [{ id: '8', name: 'Text Channels', type: 4 }, { id: '7', name: 'general', type: 0, parent_id: '8' }, { id: '9', name: 'Voice Channels', type: 4 }, { id: '10', name: 'General', type: 2, parent_id: '9' }],
   messages: {},
+  _seed: true,
   onboarding: { prompts: [] },
   memberRoles: {},
   writes: 0,
@@ -39,6 +40,7 @@ async function api(_t, method, path, body) {
   }
   if (path === `/guilds/${G}/roles` && method === 'GET') return structuredClone(state.roles);
   if (path === `/guilds/${G}/roles` && method === 'POST') { const r = { id: nid(), ...body }; state.roles.push(r); return r; }
+  if ((m = path.match(/^\/guilds\/\d+\/roles\/(\d+)$/)) && method === 'DELETE') { state.roles = state.roles.filter((r) => r.id !== m[1]); return {}; }
   if ((m = path.match(/^\/guilds\/\d+\/roles\/(\d+)$/))) { const r = state.roles.find((x) => x.id === m[1]); Object.assign(r, body); return r; }
   if ((m = path.match(/^\/guilds\/\d+\/members\/(\d+)\/roles\/(\d+)$/))) { state.memberRoles[m[1]] = m[2]; return {}; }
   if (path === `/guilds/${G}/channels` && method === 'GET') return structuredClone(state.channels);
@@ -78,6 +80,8 @@ async function api(_t, method, path, body) {
   throw new Error(`unmocked ${method} ${path}`);
 }
 
+state.channels.push({ id: '500', name: '📸 CLEARSHOT', type: 4 }, { id: '501', name: '💬・clearshot-chat', type: 0, parent_id: '500' }, { id: '502', name: '🐞・clearshot-feedback', type: 15, parent_id: '500' }, { id: '503', name: '💬・general', type: 0 });
+state.roles.push({ id: '600', name: 'Founder' }, { id: '601', name: 'ClearShot' });
 const quiet = () => {};
 const r1 = await setup({ token: 't', guildId: G, api, log: quiet, removeDefaults: true });
 const counts = () => ({ roles: state.roles.length, channels: state.channels.length, msgs: Object.values(state.messages).flat().length, prompts: state.onboarding.prompts.map((p) => p.id + ':' + p.options.map((o) => o.id).join(',')).join('|') });
@@ -96,6 +100,8 @@ assert.ok(beta.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) &
 const ro = state.channels.find((c) => c.name === '📜ˈrules');
 assert.ok(ro.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) & (1n << 11n))), 'rules read-only');
 assert.ok(state.messages[ro.id]?.[0]?.embeds[0].description.includes('<#'), 'channel mentions filled');
+assert.ok(!state.channels.some((c) => ['📸 CLEARSHOT', '💬・clearshot-chat', '🐞・clearshot-feedback', '💬・general'].includes(c.name)), 'old channels removed');
+assert.ok(!state.roles.some((r) => ['Founder', 'ClearShot'].includes(r.name)), 'old roles removed');
 assert.ok(!state.channels.some((c) => ['general', 'Text Channels', 'Voice Channels', 'General'].includes(c.name)), 'defaults removed');
 console.log(`OK — ${after1.roles - 2} roles, ${after1.channels} channels, ${after1.msgs} posts; idempotent on re-run. Screening via API: ${r1.screening}. Onboarding: ${r1.onboarding}.`);
 console.log(state.channels.filter((c) => c.type === 4).sort((a, b) => a.position - b.position).map((cat) => `${cat.name}\n` + state.channels.filter((c) => c.parent_id === cat.id).sort((a, b) => a.position - b.position).map((c) => `   ${c.type === 15 ? '[forum] ' : c.type === 5 ? '[news]  ' : c.type === 2 ? '[voice] ' : ''}${c.name}`).join('\n')).join('\n'));
