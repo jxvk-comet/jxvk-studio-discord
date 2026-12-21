@@ -1,8 +1,8 @@
 {
-  "name": "jxvk-studio-discord",
+  "name": "comet-music-discord",
   "private": true,
   "version": "1.0.0",
-  "description": "Builds and updates the Jxvk Studio Discord server from code.",
+  "description": "Builds and updates the Comet Music Discord server from code.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=20" },

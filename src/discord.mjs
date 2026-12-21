@@ -7,9 +7,9 @@ export async function api(token, method, path, body) {
       method,
       headers: {
         Authorization: `Bot ${token}`,
-        'User-Agent': 'JxvkStudioSetup (https://github.com/jxvk-comet, 1.0)',
+        'User-Agent': 'DiscordBot (https://github.com/jxvk-comet, 1.0)',
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
-        'X-Audit-Log-Reason': 'Jxvk Studio server setup',
+        'X-Audit-Log-Reason': 'Server setup',
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

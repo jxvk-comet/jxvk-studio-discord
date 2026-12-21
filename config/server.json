@@ -1,0 +1,140 @@
+{
+  "name": "Comet Music",
+  "icon": "assets/icon.png",
+  "accent": "#0A84FF",
+  "notifications": "mentions",
+  "roles": [
+    { "key": "owner", "name": "Owner", "color": "#FFFFFF", "hoist": true, "permissions": ["ADMINISTRATOR"], "giveToOwner": true },
+    { "key": "mod", "name": "Moderator", "color": "#0A84FF", "hoist": true, "staff": true, "permissions": ["KICK_MEMBERS", "BAN_MEMBERS", "MODERATE_MEMBERS", "MANAGE_MESSAGES", "MANAGE_THREADS", "MANAGE_NICKNAMES", "VIEW_AUDIT_LOG", "MUTE_MEMBERS", "MOVE_MEMBERS"] },
+    { "key": "helper", "name": "Helper", "color": "#64D2FF", "hoist": true, "staff": true, "permissions": ["MANAGE_THREADS", "MODERATE_MEMBERS"] },
+    { "key": "designer", "name": "Designer", "color": "#BF5AF2", "hoist": true },
+    { "key": "beta", "name": "Beta Tester", "color": "#FFD60A", "hoist": true },
+    { "key": "updates", "name": "Update Ping" },
+    { "key": "polls", "name": "Poll Ping" },
+    { "key": "events", "name": "Event Ping" }
+  ],
+  "categories": [
+    {
+      "name": "📌 | Start Here",
+      "channels": [
+        { "key": "welcome", "name": "👋ˈwelcome", "readOnly": true, "topic": "Welcome to the official Comet Music community." },
+        { "key": "rules", "name": "📜ˈrules", "readOnly": true, "topic": "Server rules. By chatting here you agree to them." }
+      ]
+    },
+    {
+      "name": "📣 | Notifications",
+      "channels": [
+        { "key": "announces", "name": "📣ˈannounces", "type": "announcement", "topic": "Official Comet Music news." },
+        { "key": "updates", "name": "📥ˈupdates", "type": "announcement", "topic": "New versions and changelogs. Get pinged with the Update Ping role." },
+        { "key": "polls", "name": "📊ˈpolls", "readOnly": true, "topic": "Vote on what comes next." },
+        { "key": "socials", "name": "📱ˈsocials", "readOnly": true, "topic": "Where to find Comet Music online." }
+      ]
+    },
+    {
+      "name": "⬇️ | Download",
+      "channels": [
+        { "key": "download", "name": "📁ˈdownload", "readOnly": true, "topic": "Get Comet Music for Android — cometmusic.xyz" }
+      ]
+    },
+    {
+      "name": "👥 | Community",
+      "channels": [
+        { "key": "general", "name": "💭ˈgeneral", "topic": "Chat about music and Comet Music. English please." },
+        { "key": "nowplaying", "name": "🎧ˈnow-playing", "topic": "Share what you're listening to right now." },
+        { "key": "setups", "name": "📱ˈsetups", "topic": "Show your Comet Music setup: screenshots, themes, home screens." },
+        { "key": "cmds", "name": "🤖ˈcmds", "topic": "Bot commands go here." },
+        { "key": "vc", "name": "🔊 vc", "type": "voice" },
+        { "key": "listen", "name": "🎶 listening party", "type": "voice" }
+      ]
+    },
+    {
+      "name": "⚖️ | Support & Feedback",
+      "channels": [
+        { "key": "help", "name": "🆘ˈhelp", "topic": "Need help installing or using Comet Music? Ask here." },
+        { "key": "bugs", "name": "🐞ˈbug-reports", "type": "forum", "topic": "One post per bug — search first.\n\nInclude: app version, phone model, Android version, steps to reproduce and a screenshot or recording.", "tags": ["🐞 Bug", "🎵 Playback", "🎨 UI", "📥 Install", "🛠️ In progress*", "✅ Fixed*"] },
+        { "key": "suggestions", "name": "💡ˈsuggestions", "type": "forum", "topic": "Suggest features and improvements. One idea per post — upvote the ones you like with 👍.", "tags": ["💡 Idea", "🎨 Design", "🎧 Feature", "✅ Planned*", "🚀 Added*", "❌ Declined*"] }
+      ]
+    },
+    {
+      "name": "🪐 | Beta Tester",
+      "visibleTo": ["beta"],
+      "channels": [
+        { "key": "betaannounces", "name": "🪐ˈbeta-announces", "readOnly": true, "topic": "Test builds before everyone else. Please don't share them." },
+        { "key": "betachat", "name": "🪐ˈbeta-chat", "topic": "Talk about the test builds." },
+        { "key": "betabugs", "name": "🪐ˈreport-bugs", "topic": "Bugs in beta builds: version, phone, steps, screenshot." }
+      ]
+    },
+    {
+      "name": "🔒 | Staff",
+      "visibleTo": ["staff"],
+      "channels": [
+        { "key": "staffchat", "name": "🔒ˈstaff-chat", "topic": "Team only." },
+        { "key": "modlogs", "name": "📋ˈmod-logs", "topic": "Discord safety notices and moderation log." }
+      ]
+    }
+  ],
+  "community": {
+    "rules": "rules",
+    "updates": "modlogs",
+    "system": "welcome"
+  },
+  "rules": [
+    "**Be respectful.** No harassment, hate speech, discrimination or personal attacks.",
+    "**No spam.** No flooding, mass pings or self-promotion without permission.",
+    "**Keep it SFW.** No NSFW, gore or shocking content anywhere.",
+    "**Use the right channel.** Bugs go in {#bugs}, ideas in {#suggestions}, questions in {#help}.",
+    "**No piracy.** Don't share pirated music, cracked apps or modified builds of Comet Music.",
+    "**Don't leak beta builds.** Test builds are for Beta Testers only.",
+    "**Stay safe.** Never ask for or share passwords, tokens or account details.",
+    "**English only** in public channels, so everyone can follow.",
+    "**Follow Discord's Terms of Service and Community Guidelines.**"
+  ],
+  "messages": [
+    {
+      "channel": "welcome",
+      "title": "Welcome to Comet Music",
+      "description": "The official community of **Comet Music** — a free music app for Android with synced lyrics, Lossless with no sign-in, endless radio and a liquid glass design. No ads, no tracking.\n\n**1.** Read the {#rules}\n**2.** Download the app in {#download}\n**3.** Pick your notifications in <id:customize>\n**4.** Say hi in {#general}\n\nFound a bug? Post it in {#bugs}. Have an idea? {#suggestions}."
+    },
+    {
+      "channel": "download",
+      "title": "Download Comet Music",
+      "description": "Free, no ads, no tracking. Android 8.0 or later.\n\nThe app updates itself when a new version is out — follow {#updates} to see what's new.",
+      "fields": [
+        { "name": "🌐 Website", "value": "https://cometmusic.xyz" },
+        { "name": "📥 Direct download (APK)", "value": "https://cometmusic.xyz/CometMusic.apk" },
+        { "name": "❓ Problems installing?", "value": "Ask in {#help}" }
+      ]
+    },
+    {
+      "channel": "socials",
+      "title": "Comet Music online",
+      "description": "Official links — anything else isn't us.",
+      "fields": [{ "name": "🌐 Website", "value": "https://cometmusic.xyz" }]
+    }
+  ],
+  "welcomeScreen": {
+    "description": "Free music for Android with lyrics, Lossless and a liquid glass design — no ads, no tracking.",
+    "channels": [
+      { "channel": "download", "description": "Download the app", "emoji": "📁" },
+      { "channel": "rules", "description": "Read the rules", "emoji": "📜" },
+      { "channel": "general", "description": "Chat with everyone", "emoji": "💭" },
+      { "channel": "bugs", "description": "Report a bug", "emoji": "🐞" },
+      { "channel": "suggestions", "description": "Suggest a feature", "emoji": "💡" }
+    ]
+  },
+  "onboarding": {
+    "defaultChannels": ["welcome", "rules", "announces", "updates", "polls", "download", "general", "nowplaying", "setups", "cmds", "help", "bugs", "suggestions"],
+    "prompts": [
+      {
+        "title": "What do you want to be pinged for?",
+        "single": false,
+        "options": [
+          { "title": "New updates", "description": "Get pinged when a new version is out", "emoji": "📥", "roles": ["updates"] },
+          { "title": "Polls", "description": "Help decide what comes next", "emoji": "📊", "roles": ["polls"] },
+          { "title": "Events", "description": "Listening parties and giveaways", "emoji": "🎉", "roles": ["events"] }
+        ]
+      }
+    ]
+  },
+  "screening": "Welcome to Comet Music! Please read and accept the rules."
+}

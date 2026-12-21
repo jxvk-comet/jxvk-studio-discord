@@ -1,30 +1,33 @@
-# Jxvk Studio — Discord server
+# Comet Music — Discord server
 
-Builds and updates the **Jxvk Studio** Discord server from code: roles, categories, channels, permissions, feedback forums, rules, welcome screen, onboarding questions and the project posts.
+Builds and updates the official **Comet Music** Discord server from code: name and icon, roles, categories, channels, permissions, forums, rules, welcome screen, onboarding and the info posts.
 
-Running it again is always safe — everything is matched by name and updated in place. To add a project, add it to [`config/projects.json`](config/projects.json) and run the workflow again: it gets its own category, updates channel, chat, feedback forum, role and onboarding option.
+Everything lives in [`config/server.json`](config/server.json). Change it and run the workflow again — it's always safe: things are matched by name and updated in place, nothing is duplicated. In texts, `{#key}` becomes a channel mention and `{@key}` a role mention.
 
-## What it creates
+## Layout
 
 | Category | Channels |
 |---|---|
-| 📌 START HERE | welcome · rules · announcements (news) · projects |
-| 💬 COMMUNITY | general · introductions · showcase · help · off-topic · 🔊 Lounge |
-| one per project | *project*-updates (news) · *project*-chat · *project*-feedback (forum: Bug / Idea / Question / In progress / Solved) |
-| 🛡️ STAFF | staff · mod-log (hidden) |
+| 📌 Start Here | welcome · rules |
+| 📣 Notifications | announces (news) · updates (news) · polls · socials |
+| ⬇️ Download | download |
+| 👥 Community | general · now-playing · setups · cmds · 🔊 vc · 🎶 listening party |
+| ⚖️ Support & Feedback | help · bug-reports (forum) · suggestions (forum) |
+| 🪐 Beta Tester | beta-announces · beta-chat · report-bugs — Beta Testers only |
+| 🔒 Staff | staff-chat · mod-logs — staff only |
 
-Roles: **Founder** (given to the owner), **Moderator**, **Contributor**, **Studio News** and one role per project, chosen by members during onboarding or later in *Channels & Roles*.
+Roles: Owner (given to the server owner), Moderator, Helper, Designer, Beta Tester, and the ping roles Update Ping, Poll Ping and Event Ping that members choose during onboarding or later in *Channels & Roles*.
 
-Server settings: Community enabled, medium verification, media filter for everyone, @mentions-only notifications, rules screening, welcome screen and onboarding.
+Settings: Community on, medium verification, media filter for everyone, @mentions-only notifications, rules screening, welcome screen and onboarding.
 
 ## Run it
 
-1. Create a bot in the [Discord Developer Portal](https://discord.com/developers/applications) and invite it to the server with the **Administrator** permission.
-2. Add the bot token as a repository secret named `DISCORD_BOT_TOKEN` (Settings → Secrets and variables → Actions).
-3. Actions → **Set up Discord server** → Run workflow, and paste the server ID.
+1. Create a bot in the [Discord Developer Portal](https://discord.com/developers/applications) and invite it with the **Administrator** permission.
+2. Add the token as the repository secret `DISCORD_BOT_TOKEN`.
+3. Actions → **Set up Discord server** → Run workflow → paste the server ID.
 
-The bot only needs to be online while the workflow runs. You can remove it from the server afterwards.
+The bot only needs to be in the server while the workflow runs.
 
 ## Test
 
-`npm test` runs the whole setup twice against an in-memory fake of the Discord API and checks it is idempotent.
+`npm test` runs the setup twice against an in-memory fake of the Discord API and checks it is idempotent.
