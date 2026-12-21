@@ -15,6 +15,10 @@ on:
         description: Bot address, if it isn't deployed by this workflow (e.g. a Supabase Edge Function URL)
         type: string
         default: ''
+      bot_key:
+        description: One-time key to hand the bot token to the bot address above
+        type: string
+        default: ''
       dry_run:
         description: Dry run (only show what would change)
         type: boolean
@@ -58,6 +62,18 @@ jobs:
         env:
           BOT_URL: ${{ inputs.bot_url }}
         run: echo "WORKER_URL=$BOT_URL" >> "$GITHUB_ENV"
+
+      - name: Give the bot its token
+        if: inputs.bot_url != '' && inputs.bot_key != ''
+        env:
+          BOT_URL: ${{ inputs.bot_url }}
+          BOT_KEY: ${{ inputs.bot_key }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          jq -n --arg t "$DISCORD_BOT_TOKEN" --arg k "$BOT_KEY" '{token: $t, key: $k}' \
+            | curl -sS --fail-with-body -X POST "$BOT_URL/setup" -H 'content-type: application/json' --data-binary @-
+          echo
+          curl -sS "$BOT_URL"; echo
 
       - name: Build the server
         run: node src/setup.mjs
