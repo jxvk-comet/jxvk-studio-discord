@@ -11,6 +11,10 @@ on:
         description: Delete the empty #general / General channels Discord creates for new servers
         type: boolean
         default: true
+      bot_url:
+        description: Bot address, if it isn't deployed by this workflow (e.g. a Supabase Edge Function URL)
+        type: string
+        default: ''
       dry_run:
         description: Dry run (only show what would change)
         type: boolean
@@ -48,6 +52,12 @@ jobs:
           sleep 15
           echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
           echo "Bot online at $URL"
+
+      - name: Use the given bot address
+        if: inputs.bot_url != ''
+        env:
+          BOT_URL: ${{ inputs.bot_url }}
+        run: echo "WORKER_URL=$BOT_URL" >> "$GITHUB_ENV"
 
       - name: Build the server
         run: node src/setup.mjs
