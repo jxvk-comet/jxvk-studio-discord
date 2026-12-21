@@ -117,6 +117,17 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
       }
       if (!visible.includes('staff')) list.push(...staffAllow());
     }
+    if (c?.tickets) {
+      // Members can't chat here, but can open private threads (tickets) that only they and staff see.
+      list.push({
+        id: everyone,
+        type: 0,
+        allow: bits(P.VIEW_CHANNEL, P.READ_MESSAGE_HISTORY, P.CREATE_PRIVATE_THREADS, P.SEND_MESSAGES_IN_THREADS, P.ATTACH_FILES, P.EMBED_LINKS),
+        deny: bits(P.SEND_MESSAGES, P.CREATE_PUBLIC_THREADS),
+      });
+      list.push(...staffAllow(P.MANAGE_THREADS | P.SEND_MESSAGES_IN_THREADS));
+      return list;
+    }
     const readOnly = c?.readOnly || c?.type === 'announcement';
     if (readOnly) {
       const deny = P.SEND_MESSAGES | P.CREATE_PUBLIC_THREADS | P.CREATE_PRIVATE_THREADS | P.SEND_MESSAGES_IN_THREADS;
@@ -235,19 +246,41 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
       .replace(/\{#(\w+)\}/g, (_, k) => (ch[k] ? `<#${ch[k].id}>` : `#${k}`))
       .replace(/\{@(\w+)\}/g, (_, k) => (role[k] ? `<@&${role[k].id}>` : `@${k}`));
 
-  async function post(channelObj, payload) {
+  // Info posts are sent by a webhook per channel (e.g. "Rules"), with the server logo.
+  const avatar = icon;
+  const hooks = {};
+  async function webhook(channelObj, name) {
+    const key = `${channelObj.id}:${name}`;
+    if (hooks[key]) return hooks[key];
+    const list = String(channelObj.id).startsWith('dry-') ? [] : await call('GET', `/channels/${channelObj.id}/webhooks`);
+    let wh = list.find((w) => w.name === name && w.token && (w.application_id === me.id || w.user?.id === me.id));
+    if (wh) {
+      if (avatar) await call('PATCH', `/webhooks/${wh.id}`, { name, avatar });
+    } else {
+      log(`+ webhook “${name}” in ${channelObj.name}`);
+      wh = await call('POST', `/channels/${channelObj.id}/webhooks`, { name, ...(avatar && { avatar }) });
+    }
+    return (hooks[key] = wh);
+  }
+
+  async function post(channelObj, sender, payload) {
     const title = payload.embeds[0].title;
+    const wh = await webhook(channelObj, sender);
     const msgs = String(channelObj.id).startsWith('dry-') ? [] : await call('GET', `/channels/${channelObj.id}/messages?limit=50`);
-    const mine = msgs.find((m) => m.author?.id === me.id && m.embeds?.[0]?.title === title);
-    if (mine) await call('PATCH', `/channels/${channelObj.id}/messages/${mine.id}`, payload);
+    // Remove older copies posted directly by the setup bot.
+    for (const old of msgs.filter((m) => m.author?.id === me.id && !m.webhook_id && m.embeds?.[0]?.title === title)) {
+      await call('DELETE', `/channels/${channelObj.id}/messages/${old.id}`).catch(() => {});
+    }
+    const mine = msgs.find((m) => m.webhook_id === wh.id && m.embeds?.[0]?.title === title);
+    if (mine) await call('PATCH', `/webhooks/${wh.id}/${wh.token}/messages/${mine.id}`, payload);
     else {
-      log(`+ message “${title}” in ${channelObj.name}`);
-      await call('POST', `/channels/${channelObj.id}/messages`, payload);
+      log(`+ message “${title}” in ${channelObj.name} as ${sender}`);
+      await call('POST', `/webhooks/${wh.id}/${wh.token}?wait=true`, payload);
     }
   }
 
   const accent = hex(cfg.accent);
-  await post(ch[cfg.community.rules], {
+  await post(ch[cfg.community.rules], cfg.senders?.rules ?? 'Rules', {
     embeds: [
       {
         title: 'Server rules',
@@ -255,22 +288,57 @@ export async function setup({ token, guildId, dryRun = false, removeDefaults = f
         description:
           cfg.rules.map((r, i) => `**${i + 1}.** ${fill(r)}`).join('\n') +
           '\n\nModerators may remove content or members that break the spirit of these rules. If you see a problem, ping a Moderator.',
-        footer: { text: cfg.name },
       },
     ],
   });
   for (const m of cfg.messages ?? []) {
-    await post(ch[m.channel], {
+    await post(ch[m.channel], m.sender ?? cfg.name, {
       embeds: [
         {
           title: m.title,
           color: accent,
           description: fill(m.description ?? ''),
           ...(m.fields && { fields: m.fields.map((f) => ({ name: f.name, value: fill(f.value), inline: !!f.inline })) }),
-          footer: { text: cfg.name },
         },
       ],
     });
+  }
+
+  /* ------------------------------- AutoMod ------------------------------- */
+  // Discord's built-in AutoMod: works 24/7 without any bot online.
+  if (cfg.automod) {
+    const am = cfg.automod;
+    const existing = await call('GET', `/guilds/${guildId}/auto-moderation/rules`).catch(() => []);
+    const exempt_roles = (am.exemptRoles ?? []).map((k) => role[k].id);
+    for (const r of am.rules) {
+      const actions = [{ type: 1, metadata: { ...(r.message && { custom_message: r.message }) } }];
+      if (r.timeoutSeconds && r.type !== 'spam') actions.push({ type: 3, metadata: { duration_seconds: r.timeoutSeconds } });
+      actions.push({ type: 2, metadata: { channel_id: ch[am.alertChannel].id } });
+      const trigger =
+        r.type === 'preset'
+          ? { trigger_type: 4, trigger_metadata: { presets: r.presets, allow_list: [] } }
+          : r.type === 'spam'
+            ? { trigger_type: 3, trigger_metadata: {} }
+            : r.type === 'mentions'
+              ? { trigger_type: 5, trigger_metadata: { mention_total_limit: r.limit ?? 5, mention_raid_protection_enabled: true } }
+              : r.type === 'regex'
+                ? { trigger_type: 1, trigger_metadata: { regex_patterns: r.patterns } }
+                : { trigger_type: 1, trigger_metadata: { keyword_filter: r.keywords.map((k) => `*${k}*`) } };
+      const body = { name: r.name, event_type: 1, actions, enabled: true, exempt_roles, exempt_channels: [], ...trigger };
+      const old = existing.find((x) => x.name === r.name) ?? (trigger.trigger_type !== 1 ? existing.find((x) => x.trigger_type === trigger.trigger_type) : undefined);
+      try {
+        if (old) {
+          const patch = { ...body };
+          delete patch.trigger_type;
+          await call('PATCH', `/guilds/${guildId}/auto-moderation/rules/${old.id}`, patch);
+        } else {
+          log(`+ AutoMod: ${r.name}`);
+          await call('POST', `/guilds/${guildId}/auto-moderation/rules`, body);
+        }
+      } catch (e) {
+        log(`  ! AutoMod “${r.name}”: ${e.message}`);
+      }
+    }
   }
 
   /* ------------------------ Welcome screen & rules ------------------------ */

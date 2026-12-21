@@ -170,6 +170,12 @@
           "topic": "Need help installing or using Comet Music? Ask here."
         },
         {
+          "key": "tickets",
+          "name": "🎫ˈtickets",
+          "tickets": true,
+          "topic": "Private help with the staff. Open a private thread here."
+        },
+        {
           "key": "bugs",
           "name": "🐞ˈbug-reports",
           "type": "forum",
@@ -262,7 +268,8 @@
     {
       "channel": "welcome",
       "title": "Welcome to Comet Music",
-      "description": "The official community of **Comet Music** — a free music app for Android with synced lyrics, Lossless with no sign-in, endless radio and a liquid glass design. No ads, no tracking.\n\n**1.** Read the {#rules}\n**2.** Download the app in {#download}\n**3.** Pick your notifications in <id:customize>\n**4.** Say hi in {#general}\n\nFound a bug? Post it in {#bugs}. Have an idea? {#suggestions}."
+      "description": "The official community of **Comet Music** — a free music app for Android with synced lyrics, Lossless with no sign-in, endless radio and a liquid glass design. No ads, no tracking.\n\n**1.** Read the {#rules}\n**2.** Download the app in {#download}\n**3.** Pick your notifications in <id:customize>\n**4.** Say hi in {#general}\n\nFound a bug? Post it in {#bugs}. Have an idea? {#suggestions}.",
+      "sender": "Welcome"
     },
     {
       "channel": "download",
@@ -281,7 +288,8 @@
           "name": "❓ Problems installing?",
           "value": "Ask in {#help}"
         }
-      ]
+      ],
+      "sender": "Download"
     },
     {
       "channel": "socials",
@@ -292,7 +300,14 @@
           "name": "🌐 Website",
           "value": "https://cometmusic.xyz"
         }
-      ]
+      ],
+      "sender": "Socials"
+    },
+    {
+      "channel": "tickets",
+      "sender": "Support",
+      "title": "Open a private ticket",
+      "description": "Need help in private (account, payments, reports about other members)? Open a ticket — only you and the staff can see it.\n\n**How to open one**\n**1.** Tap the **threads icon** at the top of this channel (or the **+** next to the message box) → **Create thread**\n**2.** Choose **Private thread** and name it `ticket-yourname`\n**3.** Explain your problem and mention {@mod}\n\nFor normal questions use {#help}, for bugs {#bugs}."
     }
   ],
   "welcomeScreen": {
@@ -314,9 +329,9 @@
         "emoji": "💭"
       },
       {
-        "channel": "bugs",
-        "description": "Report a bug",
-        "emoji": "🐞"
+        "channel": "tickets",
+        "description": "Private help from the staff",
+        "emoji": "🎫"
       },
       {
         "channel": "suggestions",
@@ -410,6 +425,64 @@
       "Studio News",
       "ClearShot",
       "LazyStudy"
+    ]
+  },
+  "senders": {
+    "rules": "Rules",
+    "welcome": "Welcome",
+    "download": "Download",
+    "socials": "Socials",
+    "tickets": "Support"
+  },
+  "automod": {
+    "alertChannel": "modlogs",
+    "exemptRoles": [
+      "owner",
+      "mod",
+      "helper"
+    ],
+    "rules": [
+      {
+        "name": "Block slurs and sexual content",
+        "type": "preset",
+        "presets": [
+          2,
+          3
+        ],
+        "timeoutSeconds": 0
+      },
+      {
+        "name": "Block spam",
+        "type": "spam"
+      },
+      {
+        "name": "Block mention spam",
+        "type": "mentions",
+        "limit": 5,
+        "timeoutSeconds": 600
+      },
+      {
+        "name": "Block invite links",
+        "type": "regex",
+        "patterns": [
+          "discord(?:\\.gg|(?:app)?\\.com/invite)/\\S+"
+        ],
+        "message": "Invite links aren't allowed here."
+      },
+      {
+        "name": "Block scam links",
+        "type": "keywords",
+        "keywords": [
+          "free nitro",
+          "nitro for free",
+          "steamcommunity.ru",
+          "discord-nitro",
+          "dlscord",
+          "discorcl",
+          "nitro gift"
+        ],
+        "timeoutSeconds": 3600
+      }
     ]
   }
 }

@@ -65,6 +65,44 @@ async function api(_t, method, path, body) {
     if (method === 'POST') { const msg = { id: nid(), author: { id: 'bot' }, ...body }; list.push(msg); return msg; }
     const mm = path.match(/messages\/(\d+)$/); Object.assign(list.find((x) => x.id === mm[1]), body); return {};
   }
+  if ((m = path.match(/^\/channels\/(\d+)\/webhooks$/))) {
+    state.webhooks ??= [];
+    if (method === 'GET') return state.webhooks.filter((w) => w.channel_id === m[1]);
+    assert.ok(!/discord|clyde/i.test(body.name), 'invalid webhook name');
+    const w = { id: nid(), token: 'tok', channel_id: m[1], application_id: 'bot', ...body };
+    state.webhooks.push(w);
+    return w;
+  }
+  if ((m = path.match(/^\/webhooks\/(\d+)$/))) return {};
+  if ((m = path.match(/^\/webhooks\/(\d+)\/tok(?:\?wait=true)?$/)) && method === 'POST') {
+    const w = state.webhooks.find((x) => x.id === m[1]);
+    const msg = { id: nid(), webhook_id: w.id, author: { id: w.id, username: w.name }, ...body };
+    (state.messages[w.channel_id] ??= []).push(msg);
+    return msg;
+  }
+  if ((m = path.match(/^\/webhooks\/(\d+)\/tok\/messages\/(\d+)$/))) {
+    const w = state.webhooks.find((x) => x.id === m[1]);
+    Object.assign(state.messages[w.channel_id].find((x) => x.id === m[2]), body);
+    return {};
+  }
+  if ((m = path.match(/^\/channels\/(\d+)\/messages\/(\d+)$/)) && method === 'DELETE') {
+    state.messages[m[1]] = state.messages[m[1]].filter((x) => x.id !== m[2]);
+    return {};
+  }
+  if (path.startsWith(`/guilds/${G}/auto-moderation/rules`)) {
+    state.automod ??= [];
+    if (method === 'GET') return structuredClone(state.automod);
+    if (method === 'POST') {
+      assert.ok(body.actions.some((a) => a.type === 2 && a.metadata.channel_id));
+      assert.ok(!state.automod.some((r) => r.trigger_type === body.trigger_type && body.trigger_type !== 1), 'one rule per type');
+      const r = { id: nid(), ...body };
+      state.automod.push(r);
+      return r;
+    }
+    const rid = path.split('/').pop();
+    Object.assign(state.automod.find((r) => r.id === rid), body);
+    return {};
+  }
   if (path === `/guilds/${G}/welcome-screen`) { assert.ok(community, 'welcome screen needs community'); assert.ok(body.welcome_channels.length <= 5); return body; }
   if (path === `/guilds/${G}/member-verification`) throw new Error('404 Unknown');
   if (path === `/guilds/${G}/onboarding` && method === 'GET') return structuredClone(state.onboarding);
@@ -84,7 +122,7 @@ state.channels.push({ id: '500', name: '📸 CLEARSHOT', type: 4 }, { id: '501',
 state.roles.push({ id: '600', name: 'Founder' }, { id: '601', name: 'ClearShot' });
 const quiet = () => {};
 const r1 = await setup({ token: 't', guildId: G, api, log: quiet, removeDefaults: true });
-const counts = () => ({ roles: state.roles.length, channels: state.channels.length, msgs: Object.values(state.messages).flat().length, prompts: state.onboarding.prompts.map((p) => p.id + ':' + p.options.map((o) => o.id).join(',')).join('|') });
+const counts = () => ({ roles: state.roles.length, channels: state.channels.length, msgs: Object.values(state.messages).flat().length, hooks: (state.webhooks ?? []).length, am: (state.automod ?? []).length, prompts: state.onboarding.prompts.map((p) => p.id + ':' + p.options.map((o) => o.id).join(',')).join('|') });
 const after1 = counts();
 await setup({ token: 't', guildId: G, api, log: quiet, removeDefaults: true });
 const after2 = counts();
@@ -100,6 +138,11 @@ assert.ok(beta.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) &
 const ro = state.channels.find((c) => c.name === '📜ˈrules');
 assert.ok(ro.permission_overwrites.some((o) => o.id === G && (BigInt(o.deny) & (1n << 11n))), 'rules read-only');
 assert.ok(state.messages[ro.id]?.[0]?.embeds[0].description.includes('<#'), 'channel mentions filled');
+assert.equal(state.messages[ro.id][0].author.username, 'Rules');
+assert.equal(state.messages[ro.id].length, 1);
+assert.equal(state.automod.length, 5);
+const tk = state.channels.find((c) => c.name === '🎫ˈtickets');
+assert.ok(tk.permission_overwrites.some((o) => o.id === G && (BigInt(o.allow) & (1n << 36n)) && (BigInt(o.deny) & (1n << 11n))), 'tickets: private threads only');
 assert.ok(!state.channels.some((c) => ['📸 CLEARSHOT', '💬・clearshot-chat', '🐞・clearshot-feedback', '💬・general'].includes(c.name)), 'old channels removed');
 assert.ok(!state.roles.some((r) => ['Founder', 'ClearShot'].includes(r.name)), 'old roles removed');
 assert.ok(!state.channels.some((c) => ['general', 'Text Channels', 'Voice Channels', 'General'].includes(c.name)), 'defaults removed');
